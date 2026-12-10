@@ -125,6 +125,8 @@
     background:var(--surface); color:var(--text);
   }
   .detail-toolbar input{flex:1; min-width:160px;}
+  .detail-toolbar input.sm-box{flex:0 0 190px; min-width:150px; border:2px solid var(--border-strong); font-weight:600;}
+  .sm-note{font-size:11.5px; color:var(--muted); margin:-4px 0 10px; display:none;}
   table.detail{width:100%; border-collapse:collapse; font-size:12.5px;}
   table.detail th{
     text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted);
@@ -189,11 +191,13 @@
   <h2>Detalle de boletas</h2>
   <div class="panel-sub">Filtrable por técnico, tipo de problema o texto libre</div>
   <div class="detail-toolbar">
+    <input type="text" id="sm-box" class="sm-box" inputmode="numeric" placeholder="N° de SM (ej. 724798)">
     <input type="text" id="search-box" placeholder="Buscar por ID de documento, técnico o N° de solicitud de mantenimiento...">
     <select id="tecnico-select"><option value="">Todos los técnicos</option></select>
     <select id="problema-select"><option value="">Todos los problemas</option></select>
     <select id="rec-select"><option value="">Recomendación: todas</option><option value="SI">Recomendación: SI</option><option value="NO">Recomendación: NO</option></select>
   </div>
+  <div class="sm-note" id="sm-note">Buscando por N° de Solicitud de Mantenimiento en todos los formularios (ignora el filtro de formulario de arriba).</div>
   <div class="table-scroll">
     <table class="detail">
       <thead>
@@ -218,7 +222,7 @@
 <script>
 (function(){
   var DATA = null, FILTER = "all", PAGE = 1, PAGE_SIZE = 25;
-  var SEARCH = "", TEC_FILTER = "", PROB_FILTER = "", REC_FILTER = "";
+  var SM_SEARCH = "", SEARCH = "", TEC_FILTER = "", PROB_FILTER = "", REC_FILTER = "";
 
   function fmtGs(n){
     if(n==null || isNaN(n)) return "—";
@@ -461,7 +465,13 @@
   }
 
   function renderDetailTable(){
-    var rows = filteredData().filter(function(r){
+    var smq = SM_SEARCH.replace(/\s+/g,"");
+    document.getElementById("sm-note").style.display = (smq && FILTER!=="all") ? "block" : "none";
+    var rows = (smq ? DATA.detalle : filteredData()).filter(function(r){
+      if(smq){
+        var sm = String(r.solicitud_mantenimiento||"")+" "+String(r.solicitud_mantenimiento_2||"");
+        if(sm.indexOf(smq)===-1) return false;
+      }
       if(TEC_FILTER && r.tecnico!==TEC_FILTER) return false;
       if(PROB_FILTER && r.tipo_problema!==PROB_FILTER) return false;
       if(REC_FILTER && r.recomendacion!==REC_FILTER) return false;
@@ -519,6 +529,7 @@
     FILTER = btn.getAttribute("data-form");
     render();
   });
+  document.getElementById("sm-box").addEventListener("input", function(e){ SM_SEARCH = e.target.value; PAGE=1; renderDetailTable(); });
   document.getElementById("search-box").addEventListener("input", function(e){ SEARCH = e.target.value; PAGE=1; renderDetailTable(); });
   document.getElementById("tecnico-select").addEventListener("change", function(e){ TEC_FILTER = e.target.value; PAGE=1; renderDetailTable(); });
   document.getElementById("problema-select").addEventListener("change", function(e){ PROB_FILTER = e.target.value; PAGE=1; renderDetailTable(); });
