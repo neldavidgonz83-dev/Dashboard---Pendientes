@@ -1,0 +1,242 @@
+<title>Comisiones SAT</title>
+<style>
+  :root{color-scheme:light;--page:#f6f8fb;--surface:#fff;--s2:#edf1f7;--s3:#e3e9f1;--border:rgba(16,23,35,.10);--bs:rgba(16,23,35,.18);
+    --text:#10131a;--t2:#525d6d;--muted:#8792a1;--accent:#2a78d6;--accent-soft:rgba(42,120,214,.12);
+    --good:#0c8a0c;--good-soft:rgba(12,163,12,.10);--warn:#b8790f;--warn-soft:rgba(250,178,25,.18);--crit:#d03b3b;--crit-soft:rgba(208,59,59,.10);}
+  @media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0c0e13;--surface:#13161e;--s2:#181c27;--s3:#20242f;--border:rgba(255,255,255,.10);--bs:rgba(255,255,255,.18);
+    --text:#eef1f6;--t2:#a3adbd;--muted:#6b7686;--accent:#5a9bef;--accent-soft:rgba(90,155,239,.16);--good:#28c440;--good-soft:rgba(40,196,64,.14);--warn:#fab219;--warn-soft:rgba(250,178,25,.16);--crit:#e66767;--crit-soft:rgba(230,103,103,.14);}}
+  *{box-sizing:border-box}
+  body{background:var(--page);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0 auto;padding:18px 14px 48px;max-width:1280px}
+  h1{font-size:28px;margin:0;font-weight:800;letter-spacing:.2px} h2{font-size:17px;margin:0 0 4px;font-weight:700}
+  .num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:16px}
+  .sub{color:var(--t2);font-size:13px;margin-top:4px}
+  input[type=date]{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--bs);background:var(--surface);color:var(--text)}
+  button.pre{font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--bs);background:var(--surface);color:var(--text);cursor:pointer} button.pre:hover{background:var(--s2)} button.pre.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .per{max-width:760px} .per label{font-size:12.5px;color:var(--t2);display:flex;gap:6px;align-items:center}
+  select,input[type=search]{font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid var(--bs);background:var(--surface);color:var(--text)}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px} @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+  .kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+  .kpi .v{font-size:24px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums} .kpi .c{font-size:12px;color:var(--t2);margin-top:2px}
+  .kpi.warn .v{color:var(--warn)} .kpi.crit .v{color:var(--crit)}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+  .alert{border-left:4px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:8px;margin-bottom:10px;font-size:13px}
+  .alert.crit{border-color:var(--crit);background:var(--crit-soft)} .alert b{font-weight:700}
+  .alert button{margin-left:8px;font:inherit;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--bs);background:var(--surface);color:var(--text);cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:7px 8px;border-bottom:2px solid var(--bs);position:sticky;top:0;background:var(--surface);cursor:default}
+  th.num{text-align:right} td{padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+  tr.click{cursor:pointer} tr.click:hover td{background:var(--s2)} tr.sel td{background:var(--accent-soft)}
+  .scroll{max-height:520px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+  .chip{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;margin:1px 2px 1px 0;white-space:nowrap}
+  .c-crit{background:var(--crit-soft);color:var(--crit)} .c-warn{background:var(--warn-soft);color:var(--warn)} .c-good{background:var(--good-soft);color:var(--good)} .c-gray{background:var(--s3);color:var(--t2)}
+  .bars{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:8px}
+  .bar{flex:1;min-width:6px;background:var(--accent);border-radius:3px 3px 0 0;cursor:pointer;position:relative;opacity:.85} .bar:hover{opacity:1}
+  .bar.big{background:var(--crit)} .bar.sel{outline:2px solid var(--text)}
+  .axis{display:flex;gap:3px;font-size:9.5px;color:var(--muted);margin-top:2px} .axis span{flex:1;min-width:6px;text-align:center;overflow:hidden}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0} .tools label{font-size:12.5px;color:var(--t2);display:flex;gap:4px;align-items:center}
+  .pager{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px;font-size:12.5px}
+  .pager button{font:inherit;padding:5px 12px;border-radius:7px;border:1px solid var(--bs);background:var(--surface);color:var(--text);cursor:pointer} .pager button:disabled{opacity:.4;cursor:default}
+  .foot{color:var(--muted);font-size:12px;margin-top:8px}
+  th.ds{background:#70ad47;color:#fff;border-bottom-color:#4e7d30} td.ds{background:rgba(112,173,71,.13)} th.lbl{background:var(--s2);font-size:9.5px;text-transform:none;position:static;border-bottom:none;color:var(--t2)}
+  td.cm{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dl{background:var(--accent);color:#fff;border-color:var(--accent)}
+  tr.tot td{font-weight:700;background:var(--s2);border-top:2px solid var(--bs)}
+</style>
+
+<header>
+  <div>
+    <h1>Comisiones SAT</h1>
+    <div class="sub">Listado de comisión a técnicos desde Solicitud de Mantenimiento (Oppen) cruzado con las boletas de DataScope.
+      <b>Privado:</b> contiene el pago por persona. <span id="gen"></span></div>
+  </div>
+  <div class="per">
+    <div class="sub" style="margin:0 0 4px"><b>Período</b> (fecha de finalización de la SM)</div>
+    <div class="tools" style="margin:0">
+      <label>Desde <input type="date" id="d1"></label><label>Hasta <input type="date" id="d2"></label>
+      <button class="pre" data-p="mes">Mes actual</button><button class="pre" data-p="ant">Mes anterior</button>
+      <button class="pre" data-p="7">Últimos 7 días</button><button class="pre" data-p="15">Últimos 15 días</button><button class="pre" data-p="todo">Todo lo cargado</button>
+    </div>
+    <div class="sub" id="cov" style="margin:4px 0 0"></div>
+  </div>
+</header>
+
+<div id="msg" class="sub">Cargando…</div>
+<div id="app" hidden>
+  <div class="kpis" id="kpis"></div>
+  <div id="alertas"></div>
+
+  <div class="panel">
+    <h2>SM finalizadas por día</h2>
+    <div class="sub">En rojo los días con cierres masivos (más de 1.000 SM). Clic en un día para filtrar el detalle.</div>
+    <div class="bars" id="bars"></div><div class="axis" id="axis"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Por técnico</h2>
+    <div class="sub">Clic en una fila para filtrar el detalle de ese técnico.</div>
+    <div class="scroll" style="max-height:340px"><table><thead><tr><th>Técnico</th><th class="num">SM</th><th class="num">Con boleta</th><th class="num">Valor de obra</th><th class="num">%</th><th class="num">Importe a pagar</th><th>Alertas</th></tr></thead><tbody id="tec"></tbody></table></div>
+  </div>
+
+  <div class="panel">
+    <h2>Detalle por SM</h2>
+    <div class="tools">
+      <input type="search" id="q" placeholder="SM, cliente o N° de boleta…" size="26">
+      <select id="ftec"><option value="">Todos los técnicos</option></select>
+      <select id="fdia"><option value="">Todos los días</option></select>
+      <label><input type="checkbox" id="x-conb"> Con boleta</label>
+      <label><input type="checkbox" id="x-sinb"> Sin boleta</label>
+      <label><input type="checkbox" id="x-atip"> Monto atípico</label>
+      <label><input type="checkbox" id="x-ant"> SM antigua (&gt;90 d)</label>
+      <label><input type="checkbox" id="x-spc"> Sin % configurado</label>
+      <label>Orden <select id="ord"><option value="ds">Con datos de DataScope primero</option><option value="sm">N° de SM (como Oppen)</option><option value="imp">Importe (mayor a menor)</option></select></label>
+      <button class="pre dl" id="xl" hidden style="display:none!important">Descargar Excel (formato Oppen)</button>
+      <span id="cnt" class="sub"></span>
+    </div>
+    <div class="scroll"><table><thead>
+      <tr><th class="lbl" colspan="12"></th><th class="lbl">Costo de mano de obra:</th><th class="lbl">Formulario N°:</th><th class="lbl">Técnico:</th><th class="lbl">Tipo de Problema:</th><th class="lbl">Detalles de la Asistencia Técnica</th><th class="lbl"></th></tr>
+      <tr><th>Solicitud de Mantenimiento</th><th>Numero de Boleta</th><th>Técnico</th><th>Clase de orden de venta</th><th>Cliente</th><th>Nombre</th><th>Fecha creacion SM</th><th>Fecha finalizacion SM</th><th>Nr. Orden de Venta</th><th>Aprobado</th><th class="num">Valor de Obra</th><th class="num">Importe a Pagar</th>
+        <th class="ds num">Monto Datascope</th><th class="ds">ID Boleta</th><th class="ds">Tecnico Datascope</th><th class="ds">Problema</th><th class="ds">Comentario</th><th>Alertas</th></tr>
+    </thead><tbody id="det"></tbody></table></div>
+    <div class="pager"><button id="pp">← Anterior</button><span id="pi"></span><button id="pn">Siguiente →</button></div>
+  </div>
+
+  <div class="foot">Las columnas blancas replican el listado de Oppen y las verdes salen de DataScope (Monto = costo de mano de obra de la boleta; Técnico = el que declara la boleta; Comentario = detalle del trabajo realizado). Valor de obra = suma de las líneas de grupo MO de la SM. Importe a pagar = valor de obra × el % del cargo del técnico (por clase ASISTEC / ASISTEC_SC), tal como lo calcula el reporte de Oppen (validado contra su listado: mismas SM y mismos totales al peso).
+    Cruce con DataScope, por este orden: PDF de la boleta enlazado en la SM, número de boleta en la SM y N° de SM escrito en la boleta. «Sin boleta» no significa error: no todas las SM pasan por la boleta digital.
+    «Monto atípico»: importe de una SM mayor a Gs 1.000.000 (lo habitual es 40.000–150.000). «SM antigua»: creada más de 90 días antes de finalizarse.</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), G=n=>Math.round(n).toLocaleString('es-PY'), PS=50;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fd=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'—';
+const age=r=>Math.round((new Date(r.fin)-new Date(r.cre))/864e5);
+let D,M,rows,ALL,GEN,COV,st={tec:'',dia:'',q:'',conb:0,sinb:0,atip:0,ant:0,spc:0,page:1,ord:'ds'};
+function flags(r){const f=[];if(r.atip)f.push(['c-crit','Monto atípico']);if(age(r)>90)f.push(['c-warn','SM antigua '+age(r)+' d']);if(r.spc)f.push(['c-gray','Sin % configurado']);if(!r.ds)f.push(['c-gray','Sin boleta']);return f}
+const chips=f=>f.map(x=>`<span class="chip ${x[0]}">${x[1]}</span>`).join('');
+function init(){
+  const ms=Object.keys(D.meses).sort();
+  ALL=ms.flatMap(m=>D.meses[m].filas);GEN=ms.map(m=>D.meses[m].generado).sort().pop();
+  COV=[D.meses[ms[0]].desde,D.meses[ms[ms.length-1]].hasta];
+  $('d1').onchange=$('d2').onchange=()=>setRange($('d1').value,$('d2').value);
+  document.querySelectorAll('button.pre').forEach(b=>b.onclick=()=>preset(b.dataset.p));
+  $('ftec').onchange=e=>{st.tec=e.target.value;st.page=1;det()};$('fdia').onchange=e=>{st.dia=e.target.value;st.page=1;det()};
+  $('q').oninput=e=>{st.q=e.target.value.trim().toLowerCase();st.page=1;det()};
+  for(const k of['conb','sinb','atip','ant','spc'])$('x-'+k).onchange=e=>{st[k]=e.target.checked?1:0;st.page=1;det()};
+  $('ord').onchange=e=>{st.ord=e.target.value;st.page=1;det()};$('xl').onclick=bajar;$('pp').onclick=()=>{st.page--;det()};$('pn').onclick=()=>{st.page++;det()};
+  const u=D.meses[ms[ms.length-1]];setRange(u.desde,u.hasta);$('msg').hidden=true;$('app').hidden=false;
+}
+const iso=d=>d.toISOString().slice(0,10),addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+function preset(p){const e=COV[1],y=+e.slice(0,4),m=+e.slice(5,7);
+  if(p==='mes')setRange(e.slice(0,7)+'-01',e);
+  else if(p==='ant'){const pm=m===1?12:m-1,py=m===1?y-1:y,last=new Date(Date.UTC(py,pm,0)).getUTCDate();setRange(`${py}-${String(pm).padStart(2,'0')}-01`,`${py}-${String(pm).padStart(2,'0')}-${last}`)}
+  else if(p==='todo')setRange(COV[0],COV[1]);
+  else setRange(addD(e,-(+p-1)),e)}
+function setRange(d1,d2){
+  if(!d1||!d2)return;if(d1>d2)[d1,d2]=[d2,d1];
+  $('d1').value=d1;$('d2').value=d2;
+  $('cov').textContent='Datos cargados: '+fd(COV[0])+' – '+fd(COV[1])+(d1<COV[0]||d2>COV[1]?'. ⚠ El período pedido sale de lo cargado: solo se muestra lo disponible dentro del rango. Pídeme cargar esos meses.':'.');
+  document.querySelectorAll('button.pre').forEach(b=>b.classList.remove('on'));
+  load(d1,d2);
+}
+function load(d1,d2){
+  rows=ALL.filter(r=>r.fin>=d1&&r.fin<=d2);M={desde:d1,hasta:d2,generado:GEN};
+  if(!rows.length){$('kpis').innerHTML='';$('alertas').innerHTML='<div class="alert">No hay SM finalizadas en ese período dentro de los datos cargados.</div>';$('bars').innerHTML='';$('axis').innerHTML='';$('tec').innerHTML='';$('det').innerHTML='';$('cnt').textContent='0 SM';$('pi').textContent='';return}
+  st={tec:'',dia:'',q:'',conb:0,sinb:0,atip:0,ant:0,spc:0,page:1,ord:'ds'};
+  $('q').value='';for(const k of['conb','sinb','atip','ant','spc'])$('x-'+k).checked=false;$('ord').value='ds';
+  $('gen').textContent='Período '+fd(M.desde)+' – '+fd(M.hasta)+' · generado '+M.generado.slice(0,16).replace('T',' ')+' UTC';
+  const tot=rows.reduce((a,r)=>(a.vo+=r.vo,a.imp+=r.imp,a),{vo:0,imp:0}),con=rows.filter(r=>r.ds).length;
+  const atip=rows.filter(r=>r.atip),ant=rows.filter(r=>age(r)>90),spc=rows.filter(r=>r.spc&&r.mo>0);
+  const days={};rows.forEach(r=>days[r.fin]=(days[r.fin]||0)+1);
+  $('kpis').innerHTML=[
+    ['SM del período',G(rows.length),'finalizadas con técnico asignado',''],
+    ['Valor de obra',G(tot.vo)+' Gs','sin IVA',''],
+    ['Importe a pagar',G(tot.imp)+' Gs','suma de comisiones',''],
+    ['Con boleta digital',(100*con/rows.length).toFixed(1)+' %',G(con)+' de '+G(rows.length)+' SM',''],
+    ['SM antiguas (&gt;90 d)',G(ant.length),G(ant.reduce((a,r)=>a+r.imp,0))+' Gs de importe',ant.length/rows.length>.3?'crit':'warn']
+  ].map(k=>`<div class="kpi ${k[3]}"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="c">${k[2]}</div></div>`).join('');
+  const big=Object.entries(days).filter(([d,n])=>n>1000).sort();
+  let al='';
+  if(big.length)al+=`<div class="alert crit"><b>Cierres masivos:</b> ${big.map(([d,n])=>fd(d)+' ('+G(n)+' SM)').join(', ')}. ${G(ant.length)} de ${G(rows.length)} SM (${(100*ant.length/rows.length).toFixed(0)}%) se crearon más de 90 días antes de finalizarse y suman ${G(ant.reduce((a,r)=>a+r.imp,0))} Gs de importe (${(100*ant.reduce((a,r)=>a+r.imp,0)/tot.imp).toFixed(0)}% del total). <button onclick="setF('ant')">Ver SM antiguas</button></div>`;
+  if(atip.length)al+=`<div class="alert crit"><b>Montos atípicos:</b> ${atip.length} SM con importe mayor a Gs 1.000.000, que suman ${G(atip.reduce((a,r)=>a+r.imp,0))} Gs. Revisar el precio cargado en la SM antes de pagar. <button onclick="setF('atip')">Ver</button></div>`;
+  if(spc.length)al+=`<div class="alert"><b>Sin % configurado:</b> ${spc.length} SM con mano de obra de ${G(spc.reduce((a,r)=>a+r.mo,0))} Gs cuyo técnico no tiene porcentaje de comisión en Oppen (importe 0). <button onclick="setF('spc')">Ver</button></div>`;
+  $('alertas').innerHTML=al;
+  const ds=Object.keys(days).sort(),mx=Math.max(...Object.values(days));
+  $('bars').innerHTML=ds.map(d=>`<div class="bar ${days[d]>1000?'big':''}" data-d="${d}" title="${fd(d)}: ${G(days[d])} SM" style="height:${Math.max(3,100*days[d]/mx)}%"></div>`).join('');
+  $('axis').innerHTML=ds.map(d=>`<span>${d.slice(8)}</span>`).join('');
+  $('bars').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(!d)return;st.dia=st.dia===d?'':d;$('fdia').value=st.dia;st.page=1;det()};
+  const T={};rows.forEach(r=>{const t=T[r.tec]=T[r.tec]||{n:0,b:0,vo:0,imp:0,a:0,s:0,p:new Set()};t.n++;t.b+=r.ds?1:0;t.vo+=r.vo;t.imp+=r.imp;t.a+=r.atip?1:0;t.s+=r.spc?1:0;if(r.pct!=null)t.p.add(r.pct)});
+  const tl=Object.entries(T).sort((a,b)=>b[1].imp-a[1].imp);
+  $('tec').innerHTML=tl.map(([n,t])=>`<tr class="click" data-t="${esc(n)}"><td>${esc(n)}</td><td class="num">${G(t.n)}</td><td class="num">${t.n?(100*t.b/t.n).toFixed(0):0}%</td><td class="num">${G(t.vo)}</td><td class="num">${[...t.p].sort().join(' / ')||'—'}</td><td class="num"><b>${G(t.imp)}</b></td><td>${t.a?'<span class="chip c-crit">'+t.a+' atípica(s)</span>':''}${t.s?'<span class="chip c-gray">'+t.s+' sin %</span>':''}</td></tr>`).join('');
+  $('tec').onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;st.tec=st.tec===tr.dataset.t?'':tr.dataset.t;$('ftec').value=st.tec;st.page=1;det()};
+  $('ftec').innerHTML='<option value="">Todos los técnicos</option>'+tl.map(([n])=>`<option>${esc(n)}</option>`).join('');
+  $('fdia').innerHTML='<option value="">Todos los días</option>'+ds.map(d=>`<option value="${d}">${fd(d)} (${G(days[d])})</option>`).join('');
+  det();
+}
+function setF(k){st[k]=1;$('x-'+k).checked=true;st.page=1;det();$('det').scrollIntoView({block:'center'})}
+const dmy=x=>x?(+x.slice(8,10))+'/'+(+x.slice(5,7))+'/'+x.slice(0,4):'',m2=n=>Number(n||0).toLocaleString('es-PY',{minimumFractionDigits:2,maximumFractionDigits:2});
+let LF=[];
+function filtrar(){
+  const L=rows.filter(r=>(!st.tec||r.tec===st.tec)&&(!st.dia||r.fin===st.dia)&&(!st.conb||r.ds)&&(!st.sinb||!r.ds)&&(!st.atip||r.atip)&&(!st.ant||age(r)>90)&&(!st.spc||r.spc)&&
+    (!st.q||String(r.sm).includes(st.q)||String(r.cli).toLowerCase().includes(st.q)||r.nom.toLowerCase().includes(st.q)||(r.ds&&String(r.ds.code)===st.q)));
+  return st.ord==='imp'?L.sort((a,b)=>b.imp-a.imp||a.sm-b.sm):st.ord==='ds'?L.sort((a,b)=>(!!b.ds-!!a.ds)||b.fin.localeCompare(a.fin)||a.sm-b.sm):L.sort((a,b)=>a.sm-b.sm);
+}
+function det(){
+  const L=LF=filtrar();
+  const np=Math.max(1,Math.ceil(L.length/PS));st.page=Math.min(Math.max(1,st.page),np);
+  $('cnt').textContent=G(L.length)+' SM · '+G(L.reduce((a,r)=>a+r.imp,0))+' Gs';
+  $('pi').textContent='Página '+st.page+' de '+np;$('pp').disabled=st.page<=1;$('pn').disabled=st.page>=np;$('xl').hidden=!L.length;
+  document.querySelectorAll('#tec tr').forEach(tr=>tr.classList.toggle('sel',tr.dataset.t===st.tec));
+  document.querySelectorAll('#bars .bar').forEach(b=>b.classList.toggle('sel',b.dataset.d===st.dia));
+  const tot=`<tr class="tot"><td colspan="10">Total (${G(L.length)} SM)</td><td class="num">${m2(L.reduce((a,r)=>a+r.vo,0))}</td><td class="num">${m2(L.reduce((a,r)=>a+r.imp,0))}</td><td class="ds num">${m2(L.reduce((a,r)=>a+(r.ds&&r.ds.costo||0),0))}</td><td class="ds" colspan="4"></td><td></td></tr>`;
+  $('det').innerHTML=L.slice((st.page-1)*PS,st.page*PS).map(r=>{const d=r.ds;
+    return `<tr><td class="num">${r.sm}</td><td>${esc(r.bol)}</td><td>${esc(r.tec)}</td><td>${r.cl}</td><td class="num">${esc(String(r.cli).replace(/^0+(?=\d)/,''))}</td><td>${esc(r.nom)}</td><td class="num">${dmy(r.cre)}</td><td class="num">${dmy(r.fin)}</td><td class="num">${r.ov}</td><td>${r.apr}</td><td class="num">${m2(r.vo)}</td><td class="num"><b>${m2(r.imp)}</b></td>`+
+      (d?`<td class="ds num">${d.costo!=null?m2(d.costo):''}</td><td class="ds">${esc(d.code)} <span class="chip c-gray" title="Cómo se cruzó: PDF enlazado en la SM / N° de boleta en la SM / N° de SM escrito en la boleta">${{pdf:'PDF',n_boleta:'N° bol.',n_sm:'N° SM'}[d.via]}</span></td><td class="ds">${esc(d.tecnico_declarado||d.tecnico)}</td><td class="ds">${esc(d.problema)}</td><td class="ds cm" title="${esc(d.det)}">${esc(d.det)}</td>`
+        :`<td class="ds"></td><td class="ds"></td><td class="ds"></td><td class="ds"></td><td class="ds"></td>`)+`<td>${chips(flags(r))}</td></tr>`}).join('')+(L.length?tot:'')||'<tr><td colspan="18" class="sub">Ninguna SM con estos filtros.</td></tr>';
+}
+// ---------- Excel (.xlsx) en el mismo formato del listado de Oppen + columnas de DataScope en verde
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){const enc=new TextEncoder(),ch=[],cd=[];let off=0;
+  for(const f of files){const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);
+    ch.push(new Uint8Array(h.buffer),nm,f.data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cd.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+sz}
+  const cdl=cd.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdl,true);e.setUint32(16,off,true);
+  return new Blob([...ch,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const XE=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const serial=x=>x?(Date.UTC(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10))-Date.UTC(1899,11,30))/864e5:null;
+function xlsx(L){
+  const enc=new TextEncoder(),colL=i=>String.fromCharCode(65+i);
+  // estilos: 0 normal | 1 encabezado | 2 encabezado verde | 3 numero #,##0.00 | 4 fecha d/m/yyyy | 5 verde texto | 6 verde numero | 7 etiqueta fila 1 | 8 total negrita | 9 entero
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="d/m/yyyy"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF70AD47"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2EFDA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="1" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const H=['Solicitud de Mantenimiento','Numero de Boleta','Técnico','Clase de orden de venta','Cliente','Nombre','Fecha creacion SM','Fecha finalizacion SM','Nr. Orden de Venta','Aprobado','Valor de Obra','Importe a Pagar','Monto Datascope','ID Boleta','Tecnico Datascope','Problema','Comentario'];
+  const W=[16,26,26,16,10,36,14,16,16,10,15,15,16,12,26,28,60];
+  const top=['Costo de mano de obra:','Formulario N°:','Técnico:','Tipo de Problema:','Detalles de la Asistencia Técnica'];
+  const S=(r,c,v,st)=>v==null||v===''?`<c r="${colL(c)}${r}" s="${st}"/>`:`<c r="${colL(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${XE(v)}</t></is></c>`;
+  const N=(r,c,v,st)=>v==null||v===''?`<c r="${colL(c)}${r}" s="${st}"/>`:`<c r="${colL(c)}${r}" s="${st}"><v>${v}</v></c>`;
+  let rowsX=`<row r="1">${top.map((t,i)=>S(1,12+i,t,7)).join('')}</row><row r="2" ht="32" customHeight="1">${H.map((h,i)=>S(2,i,h,i>=12?2:1)).join('')}</row>`;
+  L.forEach((r,k)=>{const n=k+3,d=r.ds,cli=/^\d+$/.test(r.cli)?+r.cli:r.cli;
+    rowsX+=`<row r="${n}">`+N(n,0,r.sm,9)+S(n,1,r.bol,0)+S(n,2,r.tec,0)+S(n,3,r.cl,0)+(typeof cli==='number'?N(n,4,cli,9):S(n,4,cli,0))+S(n,5,r.nom,0)+N(n,6,serial(r.cre),4)+N(n,7,serial(r.fin),4)+N(n,8,r.ov,9)+S(n,9,r.apr,0)+N(n,10,r.vo,3)+N(n,11,r.imp,3)+
+      (d?N(n,12,d.costo,6)+N(n,13,d.code,5)+S(n,14,d.tecnico_declarado||d.tecnico,5)+S(n,15,d.problema,5)+S(n,16,d.det,5):S(n,12,'',5)+S(n,13,'',5)+S(n,14,'',5)+S(n,15,'',5)+S(n,16,'',5))+`</row>`});
+  const t=L.length+3;
+  rowsX+=`<row r="${t}">`+S(t,0,'TOTAL',8)+Array.from({length:9},(_,i)=>S(t,i+1,'',8)).join('')+N(t,10,L.reduce((a,r)=>a+r.vo,0),8)+N(t,11,L.reduce((a,r)=>a+r.imp,0),8)+N(t,12,L.reduce((a,r)=>a+(r.ds&&r.ds.costo||0),0),8)+`</row>`;
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsX}</sheetData><autoFilter ref="A2:Q${L.length+2}"/></worksheet>`;
+  const F=(name,txt)=>({name,data:enc.encode(txt)}),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zip([
+    F('[Content_Types].xml',X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+    F('_rels/.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+    F('xl/workbook.xml',X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Comisiones SAT" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+    F('xl/_rels/workbook.xml.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
+    F('xl/styles.xml',styles),F('xl/worksheets/sheet1.xml',sheet)]);
+}
+async function bajar(){
+  const L=LF;if(!L.length)return;const b=xlsx(L);
+  const dl=window.claude&&await window.claude.use('downloads');
+  const nombre=`Comisiones SAT ${$('d1').value} a ${$('d2').value}${L.length<rows.length?' (filtrado)':''}.xlsx`;
+  if(!dl){alert('La descarga no está disponible en esta vista. Ábrelo desde claude.ai.');return}
+  try{await dl.save({filename:nombre,data:b})}catch(e){if(e&&e.code!=='declined')alert('No se pudo guardar: '+(e.code||e.message))}
+}
+fetch('comisiones-sat-data.json').then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{$('msg').textContent='No se pudieron cargar los datos: '+e.message});
+</script>
