@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Falta de transmisión SAT</title>
+<meta name="claude:search" content="Informe visual de casos técnicos SAT en estado requerimiento que indican falta de transmisión de alarmas, creados desde el 8 de diciembre. Muestra totales, evolución por día, zonas y asignados, y una tabla filtrable de casos con su comentario. También puede llamarse tablero de fallas de comunicación o seguimiento de casos sin transmisión.">
+<style>
+:root{
+  /* Plan: tablero operativo, fondo neutro azulado; rojo = falta de transmisión (A), ámbar = relacionados (B), gris = por revisar */
+  --bg:#f4f6f9; --panel:#ffffff; --fg:#14202e; --muted:#5b6b7e; --line:#dde3ea;
+  --a:#c2332b; --a-soft:#fbe9e7; --b:#c98a0b; --b-soft:#fbf1da; --c:#7a8797; --c-soft:#e9edf2; --ok:#1f8a5b; --accent:#1d5fa8;
+  --font:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1620; --panel:#17212e; --fg:#e8edf3; --muted:#9aa9ba; --line:#2a3646;
+  --a:#ef6f64; --a-soft:#3a1f1d; --b:#e8b04a; --b-soft:#3a2f17; --c:#9aa9ba; --c-soft:#243040; --ok:#4fc58e; --accent:#6aa9ea;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1620; --panel:#17212e; --fg:#e8edf3; --muted:#9aa9ba; --line:#2a3646;
+  --a:#ef6f64; --a-soft:#3a1f1d; --b:#e8b04a; --b-soft:#3a2f17; --c:#9aa9ba; --c-soft:#243040; --ok:#4fc58e; --accent:#6aa9ea;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:26px;margin:0;text-wrap:balance}
+h2{font-size:15px;margin:0 0 2px}
+.sub{color:var(--muted);font-size:13px}
+.lead{font-size:16px;margin:8px 0 0;text-wrap:balance}
+.priv{display:inline-block;margin-top:8px;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--c-soft);color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.kpi .v{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.1}
+.kpi .d{font-size:12.5px;color:var(--muted);margin-top:3px}
+.kpi.a{border-top:4px solid var(--a)} .kpi.a .v{color:var(--a)}
+.kpi.b{border-top:4px solid var(--b)} .kpi.b .v{color:var(--b)}
+.kpi.n{border-top:4px solid var(--accent)} .kpi.n .v{color:var(--accent)}
+.kpi.s{border-top:4px solid var(--ok)} .kpi.s .v{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:6px 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.cols{display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:6px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.stack{width:100%;max-width:70px;display:flex;flex-direction:column-reverse}
+.stack div{width:100%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;min-height:0;overflow:hidden}
+.tot{font-size:12px;font-weight:700;margin-bottom:3px;font-variant-numeric:tabular-nums}
+.dl{font-size:11.5px;color:var(--muted);margin-top:5px;text-align:center}
+.hbar{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:8px;margin:5px 0;font-size:12.5px}
+.hbar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .tr{display:flex;height:16px;border-radius:3px;overflow:hidden;background:var(--c-soft)}
+.hbar .tr div{height:100%}
+.hbar .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.chip{font:inherit;font-size:12.5px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=search],select{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.scroll{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:var(--panel);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.pill.A{background:var(--a-soft);color:var(--a)} .pill.B{background:var(--b-soft);color:var(--b)} .pill.C{background:var(--c-soft);color:var(--c)}
+.new{display:inline-block;font-size:10px;font-weight:700;padding:0 6px;border-radius:4px;background:var(--accent);color:#fff;margin-left:6px;vertical-align:1px}
+td.com{min-width:320px;max-width:520px}
+td.com button{all:unset;cursor:pointer;display:block;width:100%}
+td.com .cut{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+td.com.open .cut{display:block}
+.note{font-size:12.5px;color:var(--muted);border-left:4px solid var(--b);background:var(--b-soft);padding:10px 14px;border-radius:8px}
+.note b{color:var(--fg)}
+.empty{padding:18px;text-align:center;color:var(--muted)}
+@media (max-width:520px){h1{font-size:22px}.hbar{grid-template-columns:70px 1fr 30px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Falta de transmisión SAT</h1>
+    <div class="sub" id="sub"></div>
+    <p class="lead" id="lead"></p>
+    <span class="priv">Público: sin comentarios ni datos de clientes</span>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="Resumen"></section>
+
+  <section class="grid2">
+    <div class="card" id="c-dia">
+      <h2>Casos por día de creación</h2>
+      <div class="sub">Casos que siguen en requerimiento, según el día en que se crearon.</div>
+      <div class="legend"><span><i style="background:var(--a)"></i>A · Falta de transmisión</span><span><i style="background:var(--b)"></i>B · Relacionados</span></div>
+      <div class="cols" id="dias"></div>
+    </div>
+    <div class="card" id="c-zona">
+      <h2>Por zona (Tema)</h2>
+      <div class="sub">Las 10 zonas con más casos.</div>
+      <div class="legend"><span><i style="background:var(--a)"></i>A</span><span><i style="background:var(--b)"></i>B</span><span><i style="background:var(--c)"></i>Por revisar</span></div>
+      <div id="zonas"></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card" id="c-asig">
+      <h2>Por asignado</h2>
+      <div class="sub">Los 10 con más casos en el listado.</div>
+      <div id="asigs" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="c-prob">
+      <h2>Problema registrado en el caso</h2>
+      <div class="sub">Campo "Problema" que eligió quien abrió el caso. En la categoría A no siempre coincide con el comentario.</div>
+      <div id="probs" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Detalle de casos</h2>
+    <div class="tools">
+      <button class="chip" data-cat="" aria-pressed="true">Todos</button>
+      <button class="chip" data-cat="A" aria-pressed="false">A · Falta de transmisión</button>
+      <button class="chip" data-cat="B" aria-pressed="false">B · Relacionados</button>
+      <button class="chip" data-cat="C" aria-pressed="false">Por revisar</button>
+      <label class="sub"><input type="checkbox" id="solo-nuevos"> Solo los nuevos desde ayer</label>
+      <select id="f-zona" aria-label="Zona"><option value="">Todas las zonas</option></select>
+      <select id="f-asig" aria-label="Asignado"><option value="">Todos los asignados</option></select>
+      <input type="search" id="q" placeholder="Caso o problema…" size="24" aria-label="Buscar">
+      <span class="sub" id="cnt"></span>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Caso</th><th>Cat.</th><th>Zona</th><th>Problema</th><th>Asignado</th><th>Creado</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+  </section>
+
+  <div class="note" id="nota"></div>
+</div>
+
+<script>
+const DATA={"rows": [{"caso": 1883733, "cat": "A", "tema": "AtecCORPOVIP", "pd": "Sin transmision", "asig": "DC", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883738, "cat": "A", "tema": "ATec6CAU", "pd": "Sin transmision", "asig": "NV", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883749, "cat": "A", "tema": "AtecCORPOVIP", "pd": "Sin transmision", "asig": "RM", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883752, "cat": "A", "tema": "ATec1CAU", "pd": "Sin transmision", "asig": "PAGO", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883757, "cat": "A", "tema": "ATec7CAU", "pd": "Sin transmision", "asig": "AMB", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883760, "cat": "A", "tema": "ATecCDE2CAU", "pd": "Sin transmision", "asig": "LRR", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883761, "cat": "A", "tema": "ATec8CAU", "pd": "Equipos averiados", "asig": "PAM", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883762, "cat": "A", "tema": "ATec1CAU", "pd": "Sin transmision", "asig": "PAGO", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883871, "cat": "A", "tema": "ATec3CAU", "pd": "Sin transmision", "asig": "MLABO", "f": "2026-12-09", "nuevo": false, "com": ""}, {"caso": 1884237, "cat": "A", "tema": "ATec10CAU", "pd": "Sin transmision", "asig": "IVALENZUELA", "f": "2026-12-09", "nuevo": false, "com": ""}, {"caso": 1884240, "cat": "A", "tema": "ATec1CAU", "pd": "Sin transmision", "asig": "PAGO", "f": "2026-12-09", "nuevo": false, "com": ""}, {"caso": 1884502, "cat": "A", "tema": "AtecCORPOVIP", "pd": "Bateria baja", "asig": "RM", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884557, "cat": "A", "tema": "ATec5CAU", "pd": "Sin transmision", "asig": "NV", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884571, "cat": "A", "tema": "ATec5CAU", "pd": "Sin transmision", "asig": "NV", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884584, "cat": "A", "tema": "ATec1CAU", "pd": "Sin transmision", "asig": "PAGO", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884604, "cat": "A", "tema": "ATec4CAU", "pd": "Asistencia técnica", "asig": "AMB", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884605, "cat": "A", "tema": "ATec7CAU", "pd": "Sin transmision", "asig": "AMB", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884608, "cat": "A", "tema": "ATec2CAU", "pd": "Sin transmision", "asig": "LCA", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884609, "cat": "A", "tema": "ATec2CAU", "pd": "Asistencia técnica", "asig": "RM", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884721, "cat": "A", "tema": "ATec11CAU", "pd": "Sin transmision", "asig": "LRR", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884777, "cat": "A", "tema": "ATec7CAU", "pd": "Sin transmision", "asig": "AMB", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884838, "cat": "A", "tema": "ATec7CAU", "pd": "Sin transmision", "asig": "AMB", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884908, "cat": "A", "tema": "ATec12CAU", "pd": "Evento confirmado", "asig": "PAM", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1884917, "cat": "A", "tema": "ATec1CAU", "pd": "Zonas abiertas:", "asig": "PAGO", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1884948, "cat": "A", "tema": "ATec9CAU", "pd": "Sin transmision", "asig": "LCA", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1884968, "cat": "A", "tema": "ATecINTCAU", "pd": "Sin transmision", "asig": "PAGO", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885009, "cat": "A", "tema": "RefTecCAU", "pd": "Sin transmision", "asig": "LMV", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885017, "cat": "A", "tema": "ATec8CAU", "pd": "Sin transmision", "asig": "PAM", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885036, "cat": "A", "tema": "ATec8CAU", "pd": "Sin transmision", "asig": "PAM", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885084, "cat": "A", "tema": "ATecSBCAU", "pd": "Sin transmision", "asig": "MLABO", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885094, "cat": "A", "tema": "ATecCDE2CAU", "pd": "Sin transmision", "asig": "LRR", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885101, "cat": "A", "tema": "ATec11CAU", "pd": "Sin transmision", "asig": "LRR", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885102, "cat": "A", "tema": "ATec11CAU", "pd": "Sin transmision", "asig": "RM", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885107, "cat": "A", "tema": "ATecCDE1CAU", "pd": "Sin transmision", "asig": "LRR", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885110, "cat": "A", "tema": "ATec12CAU", "pd": "Sin transmision", "asig": "SAB", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885112, "cat": "A", "tema": "ATec11CAU", "pd": "Sin transmision", "asig": "LRR", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885117, "cat": "A", "tema": "ATecCDE2CAU", "pd": "Sin transmision", "asig": "LRR", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885118, "cat": "A", "tema": "ATecINTCAU", "pd": "Sin transmision", "asig": "PAGO", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885121, "cat": "A", "tema": "ATec8CAU", "pd": "Sin transmision", "asig": "PAM", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885127, "cat": "A", "tema": "ATec12CAU", "pd": "Sin transmision", "asig": "SAB", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885137, "cat": "A", "tema": "ATec5CAU", "pd": "Sin transmision", "asig": "NV", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885138, "cat": "A", "tema": "ATec8CAU", "pd": "Sin transmision", "asig": "SAB", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1883684, "cat": "B", "tema": "ATec11CAU", "pd": "Ajustes de programación", "asig": "LRR", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883692, "cat": "B", "tema": "ATec8CAU", "pd": "Equipo Averiado", "asig": "PAM", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883771, "cat": "B", "tema": "ATec1CAU", "pd": "FALSA ALARMA_PY0", "asig": "PAGO", "f": "2026-12-08", "nuevo": false, "com": ""}, {"caso": 1883819, "cat": "B", "tema": "ATec9CAU", "pd": "FALSA ALARMA_PY0", "asig": "LCA", "f": "2026-12-09", "nuevo": false, "com": ""}, {"caso": 1883842, "cat": "B", "tema": "ATec4CAU", "pd": "Cambio de comunicador", "asig": "AMB", "f": "2026-12-09", "nuevo": false, "com": ""}, {"caso": 1883863, "cat": "B", "tema": "ATec9CAU", "pd": "FALSA ALARMA_PY0", "asig": "LCA", "f": "2026-12-09", "nuevo": false, "com": ""}, {"caso": 1884029, "cat": "B", "tema": "ATec6CAU", "pd": "Reconexion de Central desconectada", "asig": "NV", "f": "2026-12-09", "nuevo": false, "com": ""}, {"caso": 1884293, "cat": "B", "tema": "ATec7CAU", "pd": "Equipo Averiado", "asig": "AMB", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884368, "cat": "B", "tema": "ATec7CAU", "pd": "Equipos averiados", "asig": "AMB", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884546, "cat": "B", "tema": "ATec1CAU", "pd": "Bateria baja", "asig": "PAGO", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884630, "cat": "B", "tema": "ATec11CAU", "pd": "Equipos averiados", "asig": "LRR", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884634, "cat": "B", "tema": "ATec2CAU", "pd": "Equipos averiados", "asig": "LCA", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884640, "cat": "B", "tema": "ATec11CAU", "pd": "Equipos averiados", "asig": "LRR", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884645, "cat": "B", "tema": "ATec5CAU", "pd": "Equipo Averiado", "asig": "NV", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884646, "cat": "B", "tema": "ATec11CAU", "pd": "Equipos averiados", "asig": "LRR", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884648, "cat": "B", "tema": "ATec10CAU", "pd": "Equipos averiados", "asig": "IVALENZUELA", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884664, "cat": "B", "tema": "ATec5CAU", "pd": "Reconexion de Central desconectada", "asig": "NV", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884733, "cat": "B", "tema": "ATec5CAU", "pd": "Equipo averiado", "asig": "RM", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884735, "cat": "B", "tema": "ATec2CAU", "pd": "Equipo Averiado", "asig": "LCA", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884741, "cat": "B", "tema": "ATec7CAU", "pd": "Equipo Averiado", "asig": "AMB", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884764, "cat": "B", "tema": "ATec2CAU", "pd": "Equipos averiados", "asig": "RM", "f": "2026-12-11", "nuevo": false, "com": ""}, {"caso": 1884903, "cat": "B", "tema": "ATec8CAU", "pd": "Equipos averiados", "asig": "PAM", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1884998, "cat": "B", "tema": "ATec2CAU", "pd": "Equipos averiados", "asig": "LCA", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885111, "cat": "B", "tema": "ATec9CAU", "pd": "Equipos averiados", "asig": "LCA", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885128, "cat": "B", "tema": "ATec12CAU", "pd": "Equipos averiados", "asig": "PAM", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885133, "cat": "B", "tema": "ATec10CAU", "pd": "Equipos averiados", "asig": "IVALENZUELA", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885134, "cat": "B", "tema": "ATec10CAU", "pd": "Equipos averiados", "asig": "IVALENZUELA", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885146, "cat": "B", "tema": "ATec8CAU", "pd": "Equipos averiados", "asig": "PAM", "f": "2026-12-11", "nuevo": true, "com": ""}, {"caso": 1885158, "cat": "B", "tema": "ATec11CAU", "pd": "Equipo averiado", "asig": "LRR", "f": "2026-12-12", "nuevo": true, "com": ""}, {"caso": 1884449, "cat": "C", "tema": "ATec2CAU", "pd": "Problemas de visualización de cámaras", "asig": "LCA", "f": "2026-12-10", "nuevo": false, "com": ""}, {"caso": 1884354, "cat": "C", "tema": "ATec1CAU", "pd": "Asistencia técnica", "asig": "PAGO", "f": "2026-12-10", "nuevo": false, "com": ""}], "salieron": {"1883700": "PEDIDO", "1883727": "REQUERIMIENTO", "1883736": "PEDIDO", "1883745": "PEDIDO", "1883746": "ANULADO", "1883837": "PEDIDO", "1884595": "PEDIDO", "1884613": "PEDIDO", "1884688": "PEDIDO", "1884723": "CERRADO", "1884795": "PEDIDO"}, "corte": "2026-12-12 08:43", "antes": {"A": 30, "B": 24}, "total_req": 275};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fx=s=>String(s||'').replace(/programaci\?n/g,'programación').replace(/t\?cnica/g,'técnica').replace(/Aver\?a/g,'Avería');
+const dmy=x=>x.slice(8,10)+'/'+x.slice(5,7);
+const CAT={A:'A · Falta de transmisión',B:'B · Relacionados',C:'Por revisar'};
+const rows=DATA.rows.map(r=>({...r,pd:fx(r.pd)}));
+const cnt=k=>rows.filter(r=>r.cat===k).length;
+const nA=cnt('A'),nB=cnt('B'),nC=cnt('C');
+const nuevos=rows.filter(r=>r.nuevo).length;
+const sal=DATA.salieron,salN=Object.keys(sal).length;
+const salPedido=Object.values(sal).filter(v=>v==='PEDIDO').length;
+const corte=DATA.corte;
+const fcorte=dmy(corte)+'/'+corte.slice(0,4)+' '+corte.slice(11,16);
+
+$('sub').textContent='Casos técnicos PTECNICOSCAU en estado Requerimiento, creados desde el 08/12/2026. Lectura de Oppen del '+fcorte+'. Comparado con el corte del 11/12 (~13:00).';
+$('lead').textContent=nA+' casos indican falta de transmisión y otros '+nB+' son problemas relacionados. '+nuevos+' aparecieron desde el corte de ayer y '+salN+' dejaron el listado.';
+
+const dA=nA-DATA.antes.A,dB=nB-DATA.antes.B,sg=n=>(n>0?'+':'')+n;
+$('kpis').innerHTML=
+ `<div class="card kpi a"><div class="l">A · Falta de transmisión</div><div class="v">${nA}</div><div class="d">${sg(dA)} frente a ayer (${DATA.antes.A})</div></div>`+
+ `<div class="card kpi b"><div class="l">B · Relacionados</div><div class="v">${nB}</div><div class="d">${sg(dB)} frente a ayer (${DATA.antes.B}) · central desconectada, ajustes</div></div>`+
+ `<div class="card kpi n"><div class="l">Nuevos desde ayer</div><div class="v">${nuevos}</div><div class="d">${rows.filter(r=>r.nuevo&&r.cat==='A').length} en A y ${rows.filter(r=>r.nuevo&&r.cat==='B').length} en B</div></div>`+
+ `<div class="card kpi s"><div class="l">Dejaron el listado</div><div class="v">${salN}</div><div class="d">${salPedido} pasaron a Pedido, ${Object.values(sal).filter(v=>v==='CERRADO').length} cerrado, ${Object.values(sal).filter(v=>v==='ANULADO').length} anulado, ${Object.values(sal).filter(v=>v==='REQUERIMIENTO').length} sigue en requerimiento pero ya no cumple el criterio</div></div>`;
+
+// por día
+const dias=['2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-12'];
+const maxD=Math.max(...dias.map(d=>rows.filter(r=>r.f===d&&r.cat!=='C').length),1);
+$('dias').innerHTML=dias.map(d=>{
+  const a=rows.filter(r=>r.f===d&&r.cat==='A').length,b=rows.filter(r=>r.f===d&&r.cat==='B').length,t=a+b;
+  const h=v=>Math.round(v/maxD*140);
+  return `<div class="col"><div class="tot">${t}</div><div class="stack">`+
+    (a?`<div style="height:${h(a)}px;background:var(--a)">${a}</div>`:'')+(b?`<div style="height:${h(b)}px;background:var(--b)">${b}</div>`:'')+
+    `</div><div class="dl">${dmy(d)}${d===dias[dias.length-1]?'<br>(parcial)':''}</div></div>`}).join('');
+
+function hbars(el,keyFn,n,withC){
+  const m=new Map();
+  rows.forEach(r=>{const k=keyFn(r)||'(vacío)';if(!m.has(k))m.set(k,{A:0,B:0,C:0});m.get(k)[r.cat]++});
+  const list=[...m.entries()].map(([k,v])=>[k,v,v.A+v.B+v.C]).sort((x,y)=>y[2]-x[2]||x[0].localeCompare(y[0])).slice(0,n);
+  const mx=Math.max(...list.map(x=>x[2]),1);
+  $(el).innerHTML=list.map(([k,v,t])=>`<div class="hbar"><div class="nm" title="${esc(k)}">${esc(k)}</div><div class="tr" style="width:${Math.max(t/mx*100,4)}%">`+
+    ['A','B','C'].map(c=>v[c]?`<div style="width:${v[c]/t*100}%;background:var(--${c.toLowerCase()})"></div>`:'').join('')+`</div><div class="n">${t}</div></div>`).join('');
+}
+hbars('zonas',r=>r.tema,10);
+hbars('asigs',r=>r.asig,10);
+hbars('probs',r=>r.pd,10);
+
+// filtros
+const zonas=[...new Set(rows.map(r=>r.tema))].sort(),asigs=[...new Set(rows.map(r=>r.asig||'(sin asignar)'))].sort();
+$('f-zona').insertAdjacentHTML('beforeend',zonas.map(z=>`<option>${esc(z)}</option>`).join(''));
+$('f-asig').insertAdjacentHTML('beforeend',asigs.map(z=>`<option>${esc(z)}</option>`).join(''));
+const st={cat:'',nuevos:false,zona:'',asig:'',q:''};
+function draw(){
+  const q=st.q.toLowerCase();
+  const L=rows.filter(r=>(!st.cat||r.cat===st.cat)&&(!st.nuevos||r.nuevo)&&(!st.zona||r.tema===st.zona)&&(!st.asig||(r.asig||'(sin asignar)')===st.asig)&&
+    (!q||String(r.caso).includes(q)||r.com.toLowerCase().includes(q)||r.pd.toLowerCase().includes(q))).sort((a,b)=>b.f.localeCompare(a.f)||b.caso-a.caso);
+  $('cnt').textContent=L.length+' de '+rows.length+' casos';
+  $('tb').innerHTML=L.length?L.map(r=>`<tr><td class="num"><b>${r.caso}</b>${r.nuevo?'<span class="new">NUEVO</span>':''}</td><td><span class="pill ${r.cat}">${r.cat==='C'?'Revisar':r.cat}</span></td><td>${esc(r.tema)}</td><td>${esc(r.pd)}</td><td>${esc(r.asig)}</td><td class="num">${dmy(r.f)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Ningún caso con estos filtros.</td></tr>';
+}
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');st.cat=b.dataset.cat;draw()});
+$('solo-nuevos').onchange=e=>{st.nuevos=e.target.checked;draw()};
+$('f-zona').onchange=e=>{st.zona=e.target.value;draw()};
+$('f-asig').onchange=e=>{st.asig=e.target.value;draw()};
+$('q').oninput=e=>{st.q=e.target.value.trim();draw()};
+$('tb').onclick=e=>{const td=e.target.closest('td.com');if(!td)return;const o=td.classList.toggle('open');td.querySelector('button').setAttribute('aria-expanded',o)};
+draw();
+
+$('nota').innerHTML='<b>Cómo leer estos números.</b> La lista sale de los casos que hoy están en Requerimiento. Un caso que pasa a Pedido, se cierra o se anula deja de aparecer, así que la cifra de ayer y la de hoy no miden solo fallas nuevas. La clasificación A y B se hace por palabras en el pedido del caso (por ejemplo "sin transmisión" o "central desconectada"), no leyendo cada caso. "Por revisar" agrupa '+nC+' casos dudosos: uno menciona cámaras y otro ya tiene un trabajo técnico registrado. El día 12/12 está incompleto.';
+</script>
+</body>
+</html>
