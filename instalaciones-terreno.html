@@ -245,6 +245,7 @@
     });
     var periodEl = document.getElementById("period-range");
     periodEl.textContent = fmtDate(DATA.period_start) + " – " + fmtDate(DATA.period_end);
+    periodEl.insertAdjacentHTML("afterend"," &middot; <b>Actualizado el "+fmtDateTime(DATA.generated_at)+"</b>");
     document.getElementById("footer-note").innerHTML =
       "Snapshot generado el " + fmtDateTime(DATA.generated_at) + " a partir de la API de DataScope (formularios " +
       "“Fichas de datos e instalación”, “Hoja de Trabajo y Entrega de Obras” y “Ficha de datos e instalación - GPS”). " +

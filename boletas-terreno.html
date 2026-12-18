@@ -263,6 +263,7 @@
     });
     var periodEl = document.getElementById("period-range");
     periodEl.textContent = fmtDate(DATA.period_start) + " – " + fmtDate(DATA.period_end);
+    periodEl.insertAdjacentHTML("afterend"," &middot; <b>Actualizado el "+fmtDateTime(DATA.generated_at)+"</b>");
     document.getElementById("footer-note").innerHTML =
       "Snapshot generado el " + fmtDateTime(DATA.generated_at) + " a partir de la API de DataScope (formularios “Asistencia Técnica” y “Asistencia Técnica RIC”). " +
       "El buscador filtra por ID de documento, técnico (cuenta o nombre declarado) y número de Solicitud de Mantenimiento. " +
